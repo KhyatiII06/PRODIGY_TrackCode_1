@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Prodigy InfoTech — Interactive Navigation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --nav-h: 72px;
+      --clr-bg: #0a0a0f;
+      --clr-surface: rgba(12,12,20,0.6);
+      --clr-surface-scrolled: rgba(8,8,16,0.92);
+      --clr-accent: #6c63ff;
+      --clr-accent2: #ff6584;
+      --clr-gold: #f5c518;
+      --clr-text: #e8e8f0;
+      --clr-muted: #888;
+      --blur: blur(18px);
+      --radius: 14px;
+      --transition: 0.35s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--clr-bg);
+      color: var(--clr-text);
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    /* ══════════════ NAVBAR ══════════════ */
+    #navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      height: var(--nav-h);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 clamp(20px, 5vw, 60px);
+      background: var(--clr-surface);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      transition: background var(--transition), box-shadow var(--transition), height var(--transition);
+    }
+
+    #navbar.scrolled {
+      height: 58px;
+      background: var(--clr-surface-scrolled);
+      box-shadow: 0 8px 48px rgba(0,0,0,0.55), 0 0 0 1px rgba(108,99,255,0.12);
+    }
+
+    /* ── LOGO ── */
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; user-select: none;
+    }
+
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--clr-accent), var(--clr-accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px;
+      color: #fff; flex-shrink: 0;
+      box-shadow: 0 4px 20px rgba(108,99,255,0.45);
+      transition: transform var(--transition), box-shadow var(--transition);
+    }
+
+    .logo:hover .logo-icon {
+      transform: rotate(-6deg) scale(1.1);
+      box-shadow: 0 6px 28px rgba(108,99,255,0.65);
+    }
+
+    .logo-text {
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.15rem;
+      color: var(--clr-text); letter-spacing: -0.02em;
+    }
+
+    .logo-text span { color: var(--clr-accent); }
+
+    /* ── NAV LINKS ── */
+    .nav-links {
+      display: flex; align-items: center; gap: 4px;
+      list-style: none;
+    }
+
+    .nav-links li { position: relative; }
+
+    .nav-links a {
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 16px;
+      font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 0.875rem;
+      color: var(--clr-muted);
+      text-decoration: none; border-radius: 8px;
+      letter-spacing: 0.01em;
+      transition: color 0.25s, background 0.25s;
+      position: relative; overflow: hidden;
+    }
+
+    .nav-links a .icon {
+      font-size: 1rem; transition: transform 0.3s;
+    }
+
+    /* shimmer pill on hover */
+    .nav-links a::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(120deg, transparent 30%, rgba(108,99,255,0.12) 50%, transparent 70%);
+      transform: translateX(-100%);
+      transition: transform 0.5s ease;
+    }
+
+    .nav-links a:hover::before { transform: translateX(100%); }
+
+    .nav-links a:hover {
+      color: var(--clr-text);
+      background: rgba(108,99,255,0.08);
+    }
+
+    .nav-links a:hover .icon { transform: translateY(-2px); }
+
+    /* active underline bar */
+    .nav-links a::after {
+      content: '';
+      position: absolute; bottom: 4px; left: 50%; right: 50%;
+      height: 2px; border-radius: 2px;
+      background: linear-gradient(90deg, var(--clr-accent), var(--clr-accent2));
+      transition: left 0.3s, right 0.3s;
+    }
+
+    .nav-links a.active::after,
+    .nav-links a:hover::after { left: 14px; right: 14px; }
+
+    .nav-links a.active {
+      color: #fff;
+      background: rgba(108,99,255,0.1);
+    }
+
+    /* ── DROPDOWN ── */
+    .has-dropdown { position: relative; }
+
+    .nav-links .dropdown-toggle::after { content: ' ▾'; font-size: 0.7rem; opacity: 0.6; transition: transform 0.3s; }
+    .has-dropdown:hover .dropdown-toggle::after { transform: rotate(180deg); }
+
+    .dropdown {
+      position: absolute; top: calc(100% + 10px); left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      min-width: 200px;
+      background: rgba(14,14,26,0.96);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(108,99,255,0.18);
+      border-radius: var(--radius);
+      padding: 8px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
+    }
+
+    .has-dropdown:hover .dropdown {
+      opacity: 1; pointer-events: all;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .dropdown a {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; border-radius: 8px;
+      font-size: 0.84rem; color: var(--clr-muted);
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .dropdown a:hover { color: #fff; background: rgba(108,99,255,0.12); }
+    .dropdown a::after { display: none; }
+    .dropdown-divider { height: 1px; background: rgba(255,255,255,0.06); margin: 6px 0; }
+
+    /* ── CTA BUTTON ── */
+    .nav-cta {
+      padding: 9px 20px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--clr-accent), #8b5cf6);
+      color: #fff !important; font-weight: 600 !important;
+      font-size: 0.84rem !important; letter-spacing: 0.02em;
+      box-shadow: 0 4px 20px rgba(108,99,255,0.35);
+      transition: box-shadow 0.3s, transform 0.2s !important;
+    }
+
+    .nav-cta:hover {
+      box-shadow: 0 6px 30px rgba(108,99,255,0.55) !important;
+      transform: translateY(-1px) !important;
+      background: linear-gradient(135deg, #7c73ff, #9f6aff) !important;
+    }
+
+    .nav-cta::after { display: none !important; }
+
+    /* ── HAMBURGER ── */
+    .hamburger {
+      display: none; flex-direction: column; gap: 5px;
+      cursor: pointer; padding: 6px; border-radius: 8px;
+      background: transparent; border: none;
+      transition: background 0.2s;
+    }
+
+    .hamburger:hover { background: rgba(108,99,255,0.1); }
+
+    .hamburger span {
+      display: block; width: 22px; height: 2px;
+      background: var(--clr-text); border-radius: 2px;
+      transition: transform 0.3s, opacity 0.3s, width 0.3s;
+      transform-origin: center;
+    }
+
+    .hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .hamburger.open span:nth-child(2) { opacity: 0; width: 0; }
+    .hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+    /* ── MOBILE MENU ── */
+    .mobile-menu {
+      display: none; position: fixed;
+      top: var(--nav-h); left: 0; right: 0;
+      background: rgba(8,8,16,0.97);
+      backdrop-filter: blur(24px);
+      border-bottom: 1px solid rgba(108,99,255,0.15);
+      padding: 16px 24px 24px;
+      flex-direction: column; gap: 4px;
+      z-index: 999;
+      transform: translateY(-10px); opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+    }
+
+    .mobile-menu.open {
+      display: flex; opacity: 1; transform: translateY(0);
+    }
+
+    .mobile-menu a {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px; border-radius: 10px;
+      color: var(--clr-muted); text-decoration: none;
+      font-size: 0.95rem; font-weight: 500;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .mobile-menu a:hover { color: #fff; background: rgba(108,99,255,0.1); }
+
+    /* ── SCROLL PROGRESS ── */
+    #progress-bar {
+      position: fixed; top: 0; left: 0; z-index: 2000;
+      height: 3px; width: 0%;
+      background: linear-gradient(90deg, var(--clr-accent), var(--clr-accent2), var(--clr-gold));
+      transition: width 0.1s linear;
+      border-radius: 0 2px 2px 0;
+    }
+
+    /* ── NOTIFICATION DOT ── */
+    .notif-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--clr-accent2);
+      display: inline-block; flex-shrink: 0;
+      box-shadow: 0 0 6px var(--clr-accent2);
+      animation: pulse-dot 1.8s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.7); }
+    }
+
+    /* ══════════ PAGE SECTIONS (demo) ══════════ */
+    main { padding-top: var(--nav-h); }
+
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 60px 24px;
+      position: relative; overflow: hidden;
+    }
+
+    .hero-glow {
+      position: absolute; border-radius: 50%; filter: blur(90px);
+      pointer-events: none; z-index: 0;
+    }
+
+    .hero-glow.a { width: 500px; height: 500px; background: rgba(108,99,255,0.18); top: -100px; left: -80px; }
+    .hero-glow.b { width: 400px; height: 400px; background: rgba(255,101,132,0.12); bottom: -80px; right: -60px; }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 100px;
+      border: 1px solid rgba(108,99,255,0.3);
+      background: rgba(108,99,255,0.08);
+      font-size: 0.78rem; font-weight: 500; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--clr-accent);
+      margin-bottom: 24px; position: relative; z-index: 1;
+    }
+
+    .hero h1 {
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: clamp(2.4rem, 6vw, 5.2rem);
+      line-height: 1.08; letter-spacing: -0.03em;
+      max-width: 820px;
+      background: linear-gradient(135deg, #fff 40%, rgba(108,99,255,0.85));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 22px; position: relative; z-index: 1;
+    }
+
+    .hero p {
+      font-size: 1.1rem; color: var(--clr-muted); max-width: 520px;
+      line-height: 1.7; margin-bottom: 40px; position: relative; z-index: 1;
+    }
+
+    .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; position: relative; z-index: 1; }
+
+    .btn-primary {
+      padding: 14px 32px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--clr-accent), #8b5cf6);
+      color: #fff; font-weight: 600; font-size: 0.95rem;
+      border: none; cursor: pointer; text-decoration: none;
+      box-shadow: 0 6px 30px rgba(108,99,255,0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 40px rgba(108,99,255,0.55); }
+
+    .btn-outline {
+      padding: 14px 32px; border-radius: 10px;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--clr-text); font-weight: 500; font-size: 0.95rem;
+      cursor: pointer; text-decoration: none;
+      transition: border-color 0.2s, background 0.2s;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+
+    .btn-outline:hover { border-color: rgba(108,99,255,0.5); background: rgba(108,99,255,0.06); }
+
+    .scroll-hint {
+      position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      color: var(--clr-muted); font-size: 0.75rem; letter-spacing: 0.1em;
+      text-transform: uppercase; z-index: 1;
+      animation: float 2.4s ease-in-out infinite;
+    }
+
+    .scroll-hint svg { opacity: 0.5; }
+
+    @keyframes float { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(6px); } }
+
+    .section {
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 100px 24px;
+      position: relative;
+    }
+
+    .section h2 {
+      font-family: 'Syne', sans-serif; font-weight: 700;
+      font-size: clamp(2rem, 4vw, 3.2rem); letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .section p { color: var(--clr-muted); max-width: 480px; line-height: 1.7; font-size: 1.05rem; }
+
+    .section-num {
+      font-family: 'Syne', sans-serif; font-size: 0.75rem;
+      font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--clr-accent); margin-bottom: 14px;
+    }
+
+    .sep { width: 60px; height: 3px; border-radius: 3px; margin: 24px auto 0;
+      background: linear-gradient(90deg, var(--clr-accent), var(--clr-accent2)); }
+
+    /* cards */
+    .cards { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-top: 48px; }
+
+    .card {
+      width: 220px; padding: 28px 24px; border-radius: 16px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      text-align: left;
+      transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+      cursor: default;
+    }
+
+    .card:hover { transform: translateY(-6px); border-color: rgba(108,99,255,0.3); box-shadow: 0 20px 50px rgba(0,0,0,0.35); }
+
+    .card-icon { font-size: 1.8rem; margin-bottom: 14px; }
+    .card h3 { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+    .card p { font-size: 0.84rem; color: var(--clr-muted); line-height: 1.6; }
+
+    /* ── TOOLTIP on nav items ── */
+    .nav-links a[data-tip] { position: relative; }
+    .nav-links a[data-tip]:hover::before { content: none; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .hamburger { display: flex; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Scroll progress bar -->
+<div id="progress-bar"></div>
+
+<!-- ══════════ NAVBAR ══════════ -->
+<nav id="navbar">
+  <!-- Logo -->
+  <a href="#home" class="logo">
+    <div class="logo-icon">P</div>
+    <span class="logo-text">Prodigy<span>InfoTech</span></span>
+  </a>
+
+  <!-- Desktop Links -->
+  <ul class="nav-links" id="navLinks">
+    <li>
+      <a href="#home" class="active" data-section="home">
+        <span class="icon">⌂</span> Home
+      </a>
+    </li>
+
+    <li class="has-dropdown">
+      <a href="#about" class="dropdown-toggle" data-section="about">
+        <span class="icon">◈</span> About
+      </a>
+      <div class="dropdown">
+        <a href="#about">🏢 Our Story</a>
+        <a href="#about">👥 Team</a>
+        <div class="dropdown-divider"></div>
+        <a href="#about">📜 Mission &amp; Vision</a>
+      </div>
+    </li>
+
+    <li class="has-dropdown">
+      <a href="#services" class="dropdown-toggle" data-section="services">
+        <span class="icon">⚡</span> Services
+      </a>
+      <div class="dropdown">
+        <a href="#services">💻 Web Development</a>
+        <a href="#services">📱 App Development</a>
+        <a href="#services">🤖 AI &amp; ML</a>
+        <div class="dropdown-divider"></div>
+        <a href="#services">☁️ Cloud Solutions</a>
+      </div>
+    </li>
+
+    <li>
+      <a href="#work" data-section="work">
+        <span class="icon">✦</span> Work
+      </a>
+    </li>
+
+    <li>
+      <a href="#internship" data-section="internship">
+        <span class="icon">🎓</span> Internship
+        <span class="notif-dot"></span>
+      </a>
+    </li>
+
+    <li>
+      <a href="#contact" class="nav-cta">
+        Get in Touch →
+      </a>
+    </li>
+  </ul>
+
+  <!-- Hamburger -->
+  <button class="hamburger" id="hamburger" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#home">⌂ Home</a>
+  <a href="#about">◈ About</a>
+  <a href="#services">⚡ Services</a>
+  <a href="#work">✦ Work</a>
+  <a href="#internship">🎓 Internship</a>
+  <a href="#contact">✉ Contact</a>
+</div>
+
+<!-- ══════════ PAGE CONTENT ══════════ -->
+<main>
+
+  <!-- HERO -->
+  <section class="hero" id="home">
+    <div class="hero-glow a"></div>
+    <div class="hero-glow b"></div>
+
+    <div class="hero-badge">
+      <span class="notif-dot"></span>
+      Now Accepting Interns — 2025 Batch
+    </div>
+
+    <h1>Build the Future<br/>With Prodigy</h1>
+    <p>We craft exceptional digital experiences through innovation, design, and cutting-edge technology — empowering the next generation of tech leaders.</p>
+
+    <div class="hero-btns">
+      <a href="#services" class="btn-primary">Explore Services ↓</a>
+      <a href="#internship" class="btn-outline">🎓 Apply for Internship</a>
+    </div>
+
+    <div class="scroll-hint">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      Scroll
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="section" id="about">
+    <div class="section-num">01 — About Us</div>
+    <h2>Who We Are</h2>
+    <p>Prodigy InfoTech is a forward-thinking technology company passionate about empowering students and businesses with world-class digital solutions.</p>
+    <div class="sep"></div>
+    <div class="cards">
+      <div class="card"><div class="card-icon">🚀</div><h3>Innovation First</h3><p>We constantly push the boundary of what's possible with modern technology.</p></div>
+      <div class="card"><div class="card-icon">🤝</div><h3>Community</h3><p>Building a strong network of students, interns, and industry professionals.</p></div>
+      <div class="card"><div class="card-icon">🏆</div><h3>Excellence</h3><p>Every project we touch reflects our commitment to quality and performance.</p></div>
+    </div>
+  </section>
+
+  <!-- SERVICES -->
+  <section class="section" id="services">
+    <div class="section-num">02 — Services</div>
+    <h2>What We Offer</h2>
+    <p>From intelligent web applications to AI-driven solutions — we cover every layer of the modern tech stack.</p>
+    <div class="sep"></div>
+    <div class="cards">
+      <div class="card"><div class="card-icon">💻</div><h3>Web Dev</h3><p>Responsive, fast, and beautiful web apps tailored to your brand.</p></div>
+      <div class="card"><div class="card-icon">📱</div><h3>Mobile Apps</h3><p>Cross-platform mobile experiences with native-grade performance.</p></div>
+      <div class="card"><div class="card-icon">🤖</div><h3>AI & ML</h3><p>Smart automation and data intelligence to transform your business.</p></div>
+      <div class="card"><div class="card-icon">☁️</div><h3>Cloud</h3><p>Scalable cloud infrastructure designed for reliability and speed.</p></div>
+    </div>
+  </section>
+
+  <!-- WORK -->
+  <section class="section" id="work">
+    <div class="section-num">03 — Our Work</div>
+    <h2>Featured Projects</h2>
+    <p>A curated selection of our most impactful deliverables across industries.</p>
+    <div class="sep"></div>
+    <div class="cards">
+      <div class="card"><div class="card-icon">🛒</div><h3>E-Commerce Platform</h3><p>Built a high-scale marketplace handling 10M+ transactions monthly.</p></div>
+      <div class="card"><div class="card-icon">📊</div><h3>Analytics Dashboard</h3><p>Real-time data visualization for a Fortune 500 logistics company.</p></div>
+      <div class="card"><div class="card-icon">🧠</div><h3>AI Tutor</h3><p>Personalized learning platform using adaptive ML algorithms.</p></div>
+    </div>
+  </section>
+
+  <!-- INTERNSHIP -->
+  <section class="section" id="internship">
+    <div class="section-num">04 — Internship</div>
+    <h2>Grow With Us</h2>
+    <p>Our internship program is designed to give you real-world experience, mentorship, and a launchpad for your career.</p>
+    <div class="sep"></div>
+    <div class="cards">
+      <div class="card"><div class="card-icon">📚</div><h3>Learn by Doing</h3><p>Work on live projects with experienced engineers guiding you every step.</p></div>
+      <div class="card"><div class="card-icon">🌐</div><h3>Remote Friendly</h3><p>Flexible, remote-first setup to collaborate from anywhere in India.</p></div>
+      <div class="card"><div class="card-icon">🎖️</div><h3>Certificate</h3><p>Earn a verified certificate and Letter of Recommendation on completion.</p></div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="section" id="contact">
+    <div class="section-num">05 — Contact</div>
+    <h2>Let's Connect</h2>
+    <p>Have a project in mind or want to apply for an internship? We'd love to hear from you.</p>
+    <div class="sep"></div>
+    <div style="margin-top: 36px;">
+      <a href="mailto:hello@prodigyinfotech.dev" class="btn-primary" style="display:inline-flex;">
+        ✉ hello@prodigyinfotech.dev
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<!-- ══════════ JS ══════════ -->
+<script>
+  const navbar    = document.getElementById('navbar');
+  const progress  = document.getElementById('progress-bar');
+  const hamburger = document.getElementById('hamburger');
+  const mobileMenu= document.getElementById('mobileMenu');
+  const navLinks  = document.querySelectorAll('.nav-links a[data-section]');
+  const sections  = document.querySelectorAll('section[id]');
+
+  /* ── Scroll: progress + navbar shrink + active link ── */
+  function onScroll() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+
+    progress.style.width = pct + '%';
+
+    // Shrink navbar
+    navbar.classList.toggle('scrolled', scrollTop > 50);
+
+    // Highlight active section link
+    let current = '';
+    sections.forEach(sec => {
+      if (scrollTop >= sec.offsetTop - 120) current = sec.id;
+    });
+
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.dataset.section === current);
+    });
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll(); // run once on load
+
+  /* ── Hamburger toggle ── */
+  hamburger.addEventListener('click', () => {
+    hamburger.classList.toggle('open');
+    mobileMenu.classList.toggle('open');
+  });
+
+  /* Close mobile menu on link click */
+  mobileMenu.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', () => {
+      hamburger.classList.remove('open');
+      mobileMenu.classList.remove('open');
+    });
+  });
+
+  /* ── Magnetic hover effect on CTA ── */
+  const cta = document.querySelector('.nav-cta');
+  if (cta) {
+    cta.addEventListener('mousemove', e => {
+      const rect = cta.getBoundingClientRect();
+      const x = (e.clientX - rect.left - rect.width  / 2) * 0.25;
+      const y = (e.clientY - rect.top  - rect.height / 2) * 0.25;
+      cta.style.transform = `translate(${x}px, ${y}px) translateY(-1px)`;
+    });
+    cta.addEventListener('mouseleave', () => {
+      cta.style.transform = '';
+    });
+  }
+
+  /* ── Navbar ripple on scroll flash ── */
+  let lastY = 0;
+  window.addEventListener('scroll', () => {
+    const dir = window.scrollY > lastY ? 1 : -1;
+    lastY = window.scrollY;
+    navbar.style.transition = dir > 0
+      ? 'background 0.35s cubic-bezier(0.4,0,0.2,1), box-shadow 0.35s, height 0.35s'
+      : 'background 0.5s cubic-bezier(0.4,0,0.2,1), box-shadow 0.5s, height 0.5s';
+  }, { passive: true });
+
+  /* ── Animate hero elements on load ── */
+  const heroItems = document.querySelectorAll('.hero-badge, .hero h1, .hero p, .hero-btns, .scroll-hint');
+  heroItems.forEach((el, i) => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(22px)';
+    el.style.transition = `opacity 0.7s ease ${i * 0.12}s, transform 0.7s ease ${i * 0.12}s`;
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        el.style.opacity = '1';
+        el.style.transform = 'none';
+      }, 80);
+    });
+  });
+
+  /* ── IntersectionObserver: fade in sections ── */
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'none';
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll('.section .card, .section h2, .section p, .section-num').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(24px)';
+    el.style.transition = 'opacity 0.65s ease, transform 0.65s ease';
+    io.observe(el);
+  });
+</script>
+</body>
+</html>
